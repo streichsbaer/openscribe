@@ -15,7 +15,7 @@ let package = Package(
     ],
     dependencies: [
         // Parakeet speech-to-text on Core ML. Traits off: no NeMo text-normalization binary.
-        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.17.4", traits: [])
+        .package(url: "https://github.com/FluidInference/FluidAudio.git", exact: "0.18.8", traits: [])
     ],
     targets: [
         .executableTarget(
