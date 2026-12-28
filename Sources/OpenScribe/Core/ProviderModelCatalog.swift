@@ -7,6 +7,7 @@ enum ProviderModelUsage {
 
 enum ProviderBackend: String {
     case parakeet
+    case cohere = "cohere_transcribe"
     case whispercpp
     case openai
     case groq
@@ -18,6 +19,8 @@ enum ProviderBackend: String {
         switch self {
         case .parakeet:
             return "Local Parakeet"
+        case .cohere:
+            return "Local Cohere"
         case .whispercpp:
             return "Local whisper.cpp"
         case .openai:
@@ -52,16 +55,23 @@ struct ProviderConnectivityStatus: Equatable {
 
 enum ProviderModelCatalog {
     /// Transcription providers that run on this Mac with downloaded models.
-    static let localTranscriptionProviderIDs: Set<String> = ["parakeet", "whispercpp"]
+    static let localTranscriptionProviderIDs: Set<String> = ["parakeet", "cohere_transcribe", "whispercpp"]
 
     static func isLocalTranscriptionProvider(_ providerID: String) -> Bool {
         localTranscriptionProviderIDs.contains(providerID)
+    }
+
+    static func languageModes(for providerID: String) -> [String] {
+        let codes = providerID == "cohere_transcribe" ? CohereEngine.languageCodes : ["en", "de", "fr", "es"]
+        return ["auto"] + codes
     }
 
     static func fallbackModels(for providerID: String, usage: ProviderModelUsage) -> [String] {
         switch (providerID, usage) {
         case ("parakeet", .transcription):
             return [ModelDownloadManager.parakeetUltraModelID]
+        case ("cohere_transcribe", .transcription):
+            return CohereModelKind.allCases.map(\.rawValue)
         case ("whispercpp", .transcription):
             return ["tiny", "base", "small", "medium", "large-v3-turbo"]
         case ("openai_whisper", .transcription):
@@ -128,7 +138,7 @@ enum ProviderModelCatalog {
             return models.filter { $0.lowercased().contains("whisper") }.sorted()
         case (.groq, .polish):
             return models.filter { !$0.lowercased().contains("whisper") }.sorted()
-        case (.parakeet, _), (.whispercpp, _), (.openrouter, _), (.gemini, _), (.cerebras, _):
+        case (.parakeet, _), (.cohere, _), (.whispercpp, _), (.openrouter, _), (.gemini, _), (.cerebras, _):
             return models.sorted()
         }
     }

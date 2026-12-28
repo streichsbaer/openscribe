@@ -22,14 +22,16 @@ final class ModelDownloadManager: ObservableObject {
 
     private let whisperDirectory: URL
     private let parakeetDirectory: URL
+    private let cohereDirectory: URL
     private let fileManager: FileManager
 
     init(layout: DirectoryLayout, fileManager: FileManager = .default) {
         self.whisperDirectory = layout.whisperModels
         self.parakeetDirectory = layout.parakeetModels
+        self.cohereDirectory = layout.cohereModels
         self.fileManager = fileManager
         self.catalog = [
-            Self.parakeetAsset(
+            Self.coreMLAsset(
                 id: Self.parakeetUltraModelID,
                 kind: .parakeet,
                 displayName: "Parakeet Ultra",
@@ -38,14 +40,34 @@ final class ModelDownloadManager: ObservableObject {
                 revision: ParakeetModelFiles.ultraRevision,
                 files: ParakeetModelFiles.ultraFiles
             ),
-            Self.parakeetAsset(
+            Self.coreMLAsset(
                 id: Self.parakeetVocabularyModelID,
                 kind: .parakeetVocabulary,
-                displayName: "Parakeet vocabulary",
-                detail: "Small model that lets Parakeet spell your vocabulary terms.",
+                displayName: "Shared vocabulary",
+                detail: "Checks the audio for vocabulary terms with Parakeet and Cohere.",
                 repository: ParakeetModelFiles.vocabularyBoostRepository,
                 revision: ParakeetModelFiles.vocabularyBoostRevision,
                 files: ParakeetModelFiles.vocabularyBoostFiles
+            ),
+            Self.coreMLAsset(
+                id: CohereModelKind.transcribe2.rawValue,
+                kind: .cohere,
+                displayName: "Cohere Transcribe 2",
+                detail: "Full-size model for high accuracy in 14 languages.",
+                repository: CohereModelFiles.transcribe2Repository,
+                revision: CohereModelFiles.transcribe2Revision,
+                subdirectory: "f16",
+                files: CohereModelFiles.transcribe2Files
+            ),
+            Self.coreMLAsset(
+                id: CohereModelKind.transcribe2Nano.rawValue,
+                kind: .cohere,
+                displayName: "Cohere Transcribe 2 Nano",
+                detail: "Smaller, faster Cohere model for the same 14 languages.",
+                repository: CohereModelFiles.transcribe2NanoRepository,
+                revision: CohereModelFiles.transcribe2NanoRevision,
+                subdirectory: "q8",
+                files: CohereModelFiles.transcribe2NanoFiles
             ),
             Self.whisperAsset(
                 id: "tiny",
@@ -88,10 +110,11 @@ final class ModelDownloadManager: ObservableObject {
         catalog.filter { $0.isTranscriptionModel && $0.kind.providerID == providerID }
     }
 
-    /// The ggml file for a whisper model, or the Core ML folder for a Parakeet model.
+    /// The ggml file for a whisper model, or the folder for a Core ML model.
     func localPath(for modelID: String) -> URL {
         if let asset = asset(for: modelID), asset.kind != .whisper {
-            return parakeetDirectory.appendingPathComponent(modelID, isDirectory: true)
+            let directory = asset.kind == .cohere ? cohereDirectory : parakeetDirectory
+            return directory.appendingPathComponent(modelID, isDirectory: true)
         }
         return whisperDirectory.appendingPathComponent("ggml-\(modelID).bin")
     }
@@ -214,21 +237,23 @@ final class ModelDownloadManager: ObservableObject {
         )
     }
 
-    private static func parakeetAsset(
+    private static func coreMLAsset(
         id: String,
         kind: ModelAssetKind,
         displayName: String,
         detail: String,
         repository: String,
         revision: String,
+        subdirectory: String = "",
         files: [ModelAssetFile]
     ) -> ModelAsset {
-        ModelAsset(
+        let root = URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)/")!
+        return ModelAsset(
             id: id,
             kind: kind,
             displayName: displayName,
             detail: detail,
-            repositoryURL: URL(string: "https://huggingface.co/\(repository)/resolve/\(revision)/")!,
+            repositoryURL: subdirectory.isEmpty ? root : root.appendingPathComponent(subdirectory, isDirectory: true),
             files: files
         )
     }

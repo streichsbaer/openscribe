@@ -162,6 +162,7 @@ struct SettingsView: View {
 
     private let sttProviders = [
         (id: "parakeet", label: "Local Parakeet"),
+        (id: "cohere_transcribe", label: "Local Cohere"),
         (id: "whispercpp", label: "Local whisper.cpp"),
         (id: "openai_whisper", label: "OpenAI Speech-to-Text"),
         (id: "openai_realtime_transcription", label: "OpenAI Realtime"),
@@ -611,6 +612,9 @@ struct SettingsView: View {
                         set: { newValue in
                             shell.updateSettings {
                                 $0.transcriptionProviderID = newValue
+                                if !ProviderModelCatalog.languageModes(for: newValue).contains($0.languageMode) {
+                                    $0.languageMode = "auto"
+                                }
                                 let available = transcriptionModels(for: newValue)
                                 if !available.contains($0.transcriptionModel) {
                                     $0.transcriptionModel = available.first ?? $0.transcriptionModel
@@ -636,11 +640,10 @@ struct SettingsView: View {
                             }
                         }
                     )) {
-                        Text("auto").tag("auto")
-                        Text("en").tag("en")
-                        Text("de").tag("de")
-                        Text("fr").tag("fr")
-                        Text("es").tag("es")
+                        ForEach(ProviderModelCatalog.languageModes(for: shell.settings.transcriptionProviderID), id: \.self) { code in
+                            Text(code == "auto" ? "Auto" : Locale.current.localizedString(forLanguageCode: code) ?? code)
+                                .tag(code)
+                        }
                     }
                     .labelsHidden()
                     .pickerStyle(.menu)
@@ -658,6 +661,17 @@ struct SettingsView: View {
                     shell.updateSettings { settings in
                         settings.transcriptionModel = selected
                     }
+                }
+
+                if shell.settings.transcriptionProviderID == "cohere_transcribe",
+                   let asset = shell.modelManager.asset(for: shell.settings.transcriptionModel) {
+                    Text("\(asset.displayName) · \(formattedFileSize(asset.expectedSizeBytes))")
+                        .font(.subheadline.weight(.semibold))
+                    Text(asset.detail + (shell.modelManager.isInstalled(modelID: asset.id)
+                        ? " Installed on this Mac."
+                        : " Downloads before your first transcription. You can also download it in Data."))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 if shell.settings.transcriptionProviderID == "parakeet" {
@@ -1048,13 +1062,13 @@ struct SettingsView: View {
         let modelID = ModelDownloadManager.parakeetVocabularyModelID
         let boostModel: String
         if shell.modelManager.isDownloading(modelID: modelID) {
-            boostModel = "Its 100 MB vocabulary model is downloading."
+            boostModel = "The shared 103 MB vocabulary model is downloading."
         } else if shell.modelManager.isInstalled(modelID: modelID) {
-            boostModel = "Its vocabulary model is installed."
+            boostModel = "The shared vocabulary model is installed."
         } else {
-            boostModel = "Its 100 MB vocabulary model downloads when Parakeet is selected."
+            boostModel = "The shared 103 MB vocabulary model downloads when either provider is selected."
         }
-        return "Parakeet checks the audio for each term and corrects the spelling. \(boostModel) " +
+        return "Parakeet and Cohere check the audio for each term and correct the spelling. \(boostModel) " +
             "Local Whisper reads the terms as a hint for recordings up to 2 minutes. " +
             "Polish receives them as a glossary."
     }

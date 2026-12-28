@@ -93,7 +93,19 @@ enum SetupAssistantChecklist {
             id: ModelDownloadManager.parakeetUltraModelID,
             providerID: "parakeet",
             title: "Parakeet Ultra",
-            detail: "Recommended. Most accurate and fastest local option, 25 European languages. 600 MB download."
+            detail: "Recommended for fast dictation in 25 European languages. 630 MB download."
+        ),
+        .init(
+            id: CohereModelKind.transcribe2.rawValue,
+            providerID: "cohere_transcribe",
+            title: "Cohere Transcribe 2",
+            detail: "High accuracy in 14 languages. 4.34 GB download."
+        ),
+        .init(
+            id: CohereModelKind.transcribe2Nano.rawValue,
+            providerID: "cohere_transcribe",
+            title: "Cohere Transcribe 2 Nano",
+            detail: "Smaller, faster Cohere model for the same 14 languages. 510 MB download."
         ),
         .init(
             id: "large-v3-turbo",

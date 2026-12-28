@@ -238,11 +238,17 @@ enum ModelAssetKind: String, Codable, Sendable {
     case whisper
     /// A Core ML folder for the Parakeet engine.
     case parakeet
-    /// The Core ML CTC model Parakeet uses for vocabulary boosting.
+    /// Shared Core ML CTC model for vocabulary boosting.
     case parakeetVocabulary
+    /// A Core ML Cohere Transcribe model.
+    case cohere
 
     var providerID: String {
-        self == .whisper ? "whispercpp" : "parakeet"
+        switch self {
+        case .whisper: return "whispercpp"
+        case .parakeet, .parakeetVocabulary: return "parakeet"
+        case .cohere: return "cohere_transcribe"
+        }
     }
 }
 

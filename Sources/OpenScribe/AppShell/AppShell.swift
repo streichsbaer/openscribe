@@ -1068,6 +1068,12 @@ final class AppShell: ObservableObject {
                 var retrySettings = self.settings
                 retrySettings.transcriptionProviderID = effectiveProviderID
                 retrySettings.transcriptionModel = effectiveModel
+                defer {
+                    if effectiveProviderID != self.settings.transcriptionProviderID ||
+                        effectiveModel != self.settings.transcriptionModel {
+                        self.prewarmLocalEngine()
+                    }
+                }
 
                 session.metadata.sttProvider = effectiveProviderID
                 session.metadata.sttModel = effectiveModel
@@ -1216,9 +1222,13 @@ final class AppShell: ObservableObject {
 
     func removeLocalModel(_ modelID: String) {
         do {
-            if modelManager.asset(for: modelID).map({ $0.kind != .whisper }) == true {
-                let engine = providerFactory.parakeetEngine
-                Task { await engine.unload() }
+            if modelID == ModelDownloadManager.parakeetVocabularyModelID ||
+                (modelID == settings.transcriptionModel && modelManager.asset(for: modelID)?.kind != .whisper) {
+                let factory = providerFactory
+                Task {
+                    await factory.parakeetEngine.unload()
+                    await factory.cohereEngine.unload()
+                }
             }
             try modelManager.remove(modelID: modelID)
             objectWillChange.send()
@@ -1251,30 +1261,43 @@ final class AppShell: ObservableObject {
         }
     }
 
-    /// Loads the selected Parakeet model, and its vocabulary booster, in the background so the first
-    /// dictation does not wait for Core ML. Releases both when another provider is selected. The
-    /// vocabulary model downloads in the background; boosting starts once it is installed.
+    /// Keep only the selected Core ML engine warm. Both engines use the same optional CTC download.
     func prewarmLocalEngine() {
-        let engine = providerFactory.parakeetEngine
-        guard settings.transcriptionProviderID == "parakeet",
-              modelManager.isInstalled(modelID: settings.transcriptionModel) else {
-            Task { await engine.unload() }
+        let parakeet = providerFactory.parakeetEngine
+        let cohere = providerFactory.cohereEngine
+        let modelID = settings.transcriptionModel
+        guard let asset = modelManager.asset(for: modelID),
+              asset.kind.providerID == settings.transcriptionProviderID,
+              asset.kind == .cohere || asset.kind == .parakeet,
+              modelManager.isInstalled(modelID: modelID) else {
+            Task {
+                await parakeet.unload()
+                await cohere.unload()
+            }
             return
         }
+
         let vocabulary = activeVocabulary(for: settings)
-        let vocabularyModelID = ModelDownloadManager.parakeetVocabularyModelID
-        if !vocabulary.isEmpty,
-           !modelManager.isInstalled(modelID: vocabularyModelID),
-           !modelManager.isDownloading(modelID: vocabularyModelID) {
-            installLocalModel(vocabularyModelID)
-        }
-        let configuration = ParakeetEngine.Configuration(
-            modelDirectory: modelManager.localPath(for: settings.transcriptionModel),
-            usesNeuralEngine: settings.parakeetUsesNeuralEngine ?? false
-        )
-        let boost = ParakeetProvider.boostVocabulary(vocabulary, modelManager: modelManager)
-        Task.detached(priority: .utility) {
-            try? await engine.prepare(configuration: configuration, vocabulary: boost)
+        installVocabularyIfNeeded(vocabulary)
+
+        if asset.kind == .cohere {
+            guard let provider = try? CohereProvider(
+                engine: cohere, modelManager: modelManager, model: modelID, vocabulary: vocabulary
+            ) else { return }
+            Task(priority: .utility) {
+                await parakeet.unload()
+                try? await cohere.prepare(configuration: provider.configuration, boost: provider.boost)
+            }
+        } else {
+            let configuration = ParakeetEngine.Configuration(
+                modelDirectory: modelManager.localPath(for: modelID),
+                usesNeuralEngine: settings.parakeetUsesNeuralEngine ?? false
+            )
+            let boost = LocalVocabulary.Configuration(entries: vocabulary, modelManager: modelManager)
+            Task(priority: .utility) {
+                await cohere.unload()
+                try? await parakeet.prepare(configuration: configuration, vocabulary: boost)
+            }
         }
     }
 
@@ -1749,6 +1772,8 @@ final class AppShell: ObservableObject {
 
     private func backend(for providerID: String) -> ProviderBackend? {
         switch providerID {
+        case "cohere_transcribe":
+            return .cohere
         case "parakeet":
             return .parakeet
         case "whispercpp":
@@ -1784,8 +1809,8 @@ final class AppShell: ObservableObject {
 
     private func fetchModels(for backend: ProviderBackend) async throws -> [String] {
         switch backend {
-        case .parakeet:
-            return modelManager.transcriptionModels(providerID: "parakeet").map(\.id)
+        case .parakeet, .cohere:
+            return modelManager.transcriptionModels(providerID: backend.rawValue).map(\.id)
         case .whispercpp:
             return modelManager.transcriptionModels(providerID: "whispercpp").map(\.id).sorted()
         case .openai:
@@ -2058,11 +2083,21 @@ final class AppShell: ObservableObject {
         }
     }
 
+    private func installVocabularyIfNeeded(_ entries: [VocabularyEntry]) {
+        let modelID = ModelDownloadManager.parakeetVocabularyModelID
+        if !entries.isEmpty, !modelManager.isInstalled(modelID: modelID), !modelManager.isDownloading(modelID: modelID) {
+            installLocalModel(modelID)
+        }
+    }
+
     private func ensureLocalModelInstalledIfNeeded(using settings: AppSettings) async throws {
         guard ProviderModelCatalog.isLocalTranscriptionProvider(settings.transcriptionProviderID) else {
             return
         }
         let modelID = settings.transcriptionModel
+        if let kind = modelManager.asset(for: modelID)?.kind, kind == .cohere || kind == .parakeet {
+            installVocabularyIfNeeded(activeVocabulary(for: settings))
+        }
         guard !modelManager.isInstalled(modelID: modelID) else {
             return
         }

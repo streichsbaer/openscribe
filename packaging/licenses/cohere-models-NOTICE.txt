@@ -1,0 +1,13 @@
+Cohere Transcribe 2 and Cohere Transcribe 2 Nano
+
+OpenScribe downloads unmodified FluidInference Core ML conversions of
+Cohere Labs speech models on demand.
+
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0
+https://huggingface.co/FluidInference/cohere-transcribe-2.0-coreml
+https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano
+https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml
+
+Apache License 2.0
+https://www.apache.org/licenses/LICENSE-2.0
+The full license is included in FluidAudio-LICENSE.txt.

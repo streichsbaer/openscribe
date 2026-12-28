@@ -178,6 +178,8 @@ enum ProviderNames {
         switch providerID {
         case "parakeet":
             return "Parakeet"
+        case "cohere_transcribe":
+            return "Cohere"
         case "whispercpp":
             return "Whisper"
         case "openai_whisper", "openai_polish":

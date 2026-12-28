@@ -10,25 +10,15 @@ actor ParakeetEngine {
         let usesNeuralEngine: Bool
     }
 
-    struct Vocabulary: Equatable, Sendable {
-        let entries: [VocabularyEntry]
-        let modelDirectory: URL
-    }
-
-    struct Transcript: Equatable, Sendable {
-        let text: String
-        let vocabularyFixes: [VocabularyFix]
-    }
-
     private var loaded: (configuration: Configuration, manager: AsrManager, decoderLayers: Int)?
-    private var booster: (vocabulary: Vocabulary, booster: ParakeetVocabularyBooster)?
+    private let booster = LocalVocabulary()
 
     func transcribe(
         audioFileURL: URL,
         configuration: Configuration,
-        vocabulary: Vocabulary?,
+        vocabulary: LocalVocabulary.Configuration?,
         language: String?
-    ) async throws -> Transcript {
+    ) async throws -> ParakeetVocabularyBooster.Rescore {
         let (manager, decoderLayers) = try await load(configuration)
         let samples = try AudioConverter().resampleAudioFile(audioFileURL)
         var state = TdtDecoderState.make(decoderLayers: decoderLayers)
@@ -37,26 +27,19 @@ actor ParakeetEngine {
             decoderState: &state,
             language: Self.languageHint(for: language)
         )
-        var text = result.text
-        var fixes: [VocabularyFix] = []
-        if let vocabulary, let tokenTimings = result.tokenTimings {
-            let rescore = try await loadBooster(vocabulary).rescore(text: text, tokenTimings: tokenTimings, samples: samples)
-            text = rescore.text
-            fixes = rescore.fixes
-        }
-        return Transcript(text: text.trimmingCharacters(in: .whitespacesAndNewlines), vocabularyFixes: fixes)
+        return try await booster.rescore(
+            result.text, timings: result.tokenTimings, samples: samples, configuration: vocabulary
+        )
     }
 
-    func prepare(configuration: Configuration, vocabulary: Vocabulary?) async throws {
+    func prepare(configuration: Configuration, vocabulary: LocalVocabulary.Configuration?) async throws {
         _ = try await load(configuration)
-        if let vocabulary {
-            _ = try await loadBooster(vocabulary)
-        }
+        try await booster.prepare(vocabulary)
     }
 
-    func unload() {
+    func unload() async {
         loaded = nil
-        booster = nil
+        await booster.unload()
     }
 
     private func load(_ configuration: Configuration) async throws -> (AsrManager, Int) {
@@ -77,19 +60,6 @@ actor ParakeetEngine {
         _ = try await manager.transcribe([Float](repeating: 0, count: 16_000), decoderState: &warmupState)
         loaded = (configuration, manager, decoderLayers)
         return (manager, decoderLayers)
-    }
-
-    private func loadBooster(_ vocabulary: Vocabulary) async throws -> ParakeetVocabularyBooster {
-        if let booster, booster.vocabulary == vocabulary {
-            return booster.booster
-        }
-        booster = nil
-        let loadedBooster = try await ParakeetVocabularyBooster(
-            entries: vocabulary.entries,
-            modelDirectory: vocabulary.modelDirectory
-        )
-        booster = (vocabulary, loadedBooster)
-        return loadedBooster
     }
 
     /// Parakeet detects the language itself. A known language code narrows its output script.
@@ -128,30 +98,22 @@ final class ParakeetProvider: TranscriptionProvider, @unchecked Sendable {
         let transcript = try await engine.transcribe(
             audioFileURL: audioFileURL,
             configuration: .init(modelDirectory: modelManager.localPath(for: model), usesNeuralEngine: usesNeuralEngine),
-            vocabulary: Self.boostVocabulary(vocabulary, modelManager: modelManager),
+            vocabulary: LocalVocabulary.Configuration(entries: vocabulary, modelManager: modelManager),
             language: language
         )
-        guard !transcript.text.isEmpty else {
+        let text = transcript.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else {
             throw ProviderError.invalidResponse
         }
 
         return TranscriptResult(
-            text: transcript.text,
+            text: text,
             providerId: id,
             model: model,
             latencyMs: Int(Date().timeIntervalSince(start) * 1_000),
             inputTokens: nil,
             outputTokens: nil,
-            vocabularyFixes: transcript.vocabularyFixes
+            vocabularyFixes: transcript.fixes
         )
-    }
-
-    /// Boosting runs once the vocabulary model is installed; until then Parakeet transcribes without it.
-    static func boostVocabulary(_ entries: [VocabularyEntry], modelManager: ModelDownloadManager) -> ParakeetEngine.Vocabulary? {
-        let modelID = ModelDownloadManager.parakeetVocabularyModelID
-        guard !entries.isEmpty, modelManager.isInstalled(modelID: modelID) else {
-            return nil
-        }
-        return .init(entries: entries, modelDirectory: modelManager.localPath(for: modelID))
     }
 }

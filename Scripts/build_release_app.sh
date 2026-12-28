@@ -87,6 +87,7 @@ FLUIDAUDIO_CHECKOUT="$ROOT_DIR/.build/checkouts/FluidAudio"
 cp "$FLUIDAUDIO_CHECKOUT/LICENSE" "$APP_DIR/Contents/Resources/licenses/FluidAudio-LICENSE.txt"
 cp "$FLUIDAUDIO_CHECKOUT/ThirdPartyLicenses/fastcluster-LICENSE.md" "$APP_DIR/Contents/Resources/licenses/fastcluster-LICENSE.md"
 cp "$ROOT_DIR/packaging/licenses/parakeet-models-NOTICE.txt" "$APP_DIR/Contents/Resources/licenses/parakeet-models-NOTICE.txt"
+cp "$ROOT_DIR/packaging/licenses/cohere-models-NOTICE.txt" "$APP_DIR/Contents/Resources/licenses/cohere-models-NOTICE.txt"
 
 codesign --force --deep --sign - "$APP_DIR"
 codesign --verify --deep --strict --verbose=2 "$APP_DIR"

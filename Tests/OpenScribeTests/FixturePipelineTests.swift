@@ -121,6 +121,44 @@ final class FixturePipelineTests: XCTestCase {
     }
 
     @MainActor
+    func testCohereTranscribe2() async throws {
+        try await checkCohere(.transcribe2)
+    }
+
+    @MainActor
+    func testCohereTranscribe2Nano() async throws {
+        try await checkCohere(.transcribe2Nano)
+    }
+
+    @MainActor
+    private func checkCohere(_ kind: CohereModelKind) async throws {
+        guard ProcessInfo.processInfo.environment["RUN_AUDIO_FIXTURE_TESTS"] == "1" else {
+            throw XCTSkip("Set RUN_AUDIO_FIXTURE_TESTS=1 to run offline Cohere tests.")
+        }
+        let manager = ModelDownloadManager(layout: try DirectoryLayout.resolve())
+        guard manager.isInstalled(modelID: kind.rawValue) else {
+            throw XCTSkip("Missing local model: \(kind.rawValue).")
+        }
+        let factory = ProviderFactory(keychain: KeychainStore(isEnabled: false), modelManager: manager)
+        var settings = AppSettings.default
+        settings.transcriptionProviderID = "cohere_transcribe"
+        settings.transcriptionModel = kind.rawValue
+        let provider = try factory.transcriptionProvider(
+            id: settings.transcriptionProviderID, settings: settings, vocabulary: VocabularyParser.parse("OpenScribe")
+        )
+        let audio = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).m4a")
+        defer { try? FileManager.default.removeItem(at: audio) }
+        try AudioTranscoder.transcodeToM4A(sourceWAVURL: fixtureAudioURL(named: "basic_en_smoke.wav"), destinationURL: audio)
+        let result = try await provider.transcribe(
+            audioFileURL: audio, language: "auto", model: kind.rawValue, instruction: nil
+        )
+        XCTAssertEqual(result.providerId, settings.transcriptionProviderID)
+        XCTAssertEqual(result.model, kind.rawValue)
+        XCTAssertTrue(normalizeForAssertions(result.text).contains("smoke test"))
+        await factory.cohereEngine.unload()
+    }
+
+    @MainActor
     private func assertFixtureCases(_ cases: [FixtureCase], provider: any TranscriptionProvider) async throws {
         for fixtureCase in cases {
             let audioURL = try fixtureAudioURL(named: fixtureCase.audio)

@@ -10,6 +10,7 @@ struct DirectoryLayout {
 
     var whisperModels: URL { models.appendingPathComponent("whisper", isDirectory: true) }
     var parakeetModels: URL { models.appendingPathComponent("parakeet", isDirectory: true) }
+    var cohereModels: URL { models.appendingPathComponent("cohere", isDirectory: true) }
     var vocabularyFile: URL { rules.appendingPathComponent("vocabulary.txt") }
 
     let rulesFile: URL
@@ -61,7 +62,7 @@ struct DirectoryLayout {
     }
 
     func ensureExists(fileManager: FileManager = .default) throws {
-        try [appSupport, recordings, rules, stats, models, whisperModels, parakeetModels, config].forEach {
+        try [appSupport, recordings, rules, stats, models, whisperModels, parakeetModels, cohereModels, config].forEach {
             try fileManager.createDirectory(at: $0, withIntermediateDirectories: true)
         }
     }

@@ -5,6 +5,7 @@ final class ProviderFactory {
     private let apiKeyResolver: APIKeyResolver
     private let modelManager: ModelDownloadManager
     let parakeetEngine = ParakeetEngine()
+    let cohereEngine = CohereEngine()
 
     init(keychain: KeychainStore, modelManager: ModelDownloadManager) {
         self.apiKeyResolver = APIKeyResolver(keychain: keychain)
@@ -20,6 +21,11 @@ final class ProviderFactory {
         case "whispercpp":
             let binary = try resolveWhisperBinary()
             return WhisperCppProvider(binaryURL: binary, modelManager: modelManager, vocabulary: vocabulary)
+        case "cohere_transcribe":
+            return try CohereProvider(
+                engine: cohereEngine, modelManager: modelManager,
+                model: settings.transcriptionModel, vocabulary: vocabulary
+            )
         case "parakeet":
             return ParakeetProvider(
                 engine: parakeetEngine,

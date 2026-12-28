@@ -43,6 +43,35 @@ final class ModelDownloadManagerTests: XCTestCase {
         XCTAssertEqual(manager.transcriptionModels(providerID: "parakeet").map(\.id), [ModelDownloadManager.parakeetUltraModelID])
     }
 
+    @MainActor
+    func testCohereModelsUsePinnedPrecisionFoldersAndSeparateInstallations() throws {
+        let layout = try makeTempLayout()
+        defer { try? FileManager.default.removeItem(at: layout.appSupport) }
+        let manager = ModelDownloadManager(layout: layout)
+        let assets = manager.transcriptionModels(providerID: "cohere_transcribe")
+        XCTAssertEqual(assets.map(\.id), ["cohere-transcribe-2", "cohere-transcribe-2-nano"])
+        for asset in assets {
+            let nano = asset.id == "cohere-transcribe-2-nano"
+            let revision = nano ? CohereModelFiles.transcribe2NanoRevision : CohereModelFiles.transcribe2Revision
+            let folder = nano ? "q8" : "f16"
+            XCTAssertEqual(revision.count, 40)
+            XCTAssertEqual(asset.expectedSizeBytes, nano ? 509_944_000 : 4_341_802_089)
+            XCTAssertEqual(Set(asset.files.map(\.path)).count, 22)
+            for file in asset.files {
+                XCTAssertTrue(asset.downloadURL(for: file).path.hasSuffix("/resolve/\(revision)/\(folder)/\(file.path)"))
+                XCTAssertEqual(file.sha256.count, 64)
+                XCTAssertGreaterThan(file.sizeBytes, 0)
+            }
+            XCTAssertEqual(manager.localPath(for: asset.id), layout.cohereModels.appendingPathComponent(asset.id, isDirectory: true))
+            XCTAssertThrowsError(try CohereProvider(engine: CohereEngine(), modelManager: manager, model: asset.id, vocabulary: []))
+        }
+        let nano = "cohere-transcribe-2-nano"
+        try FileManager.default.createDirectory(at: manager.localPath(for: nano), withIntermediateDirectories: true)
+        XCTAssertEqual(manager.installedModels(), [nano])
+        try manager.remove(modelID: nano)
+        XCTAssertTrue(manager.installedModels().isEmpty)
+    }
+
     func testLocalPathsKeepWhisperFilesAndUseFoldersForParakeet() throws {
         let layout = try makeTempLayout()
         let manager = ModelDownloadManager(layout: layout)
