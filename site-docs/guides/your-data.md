@@ -44,7 +44,8 @@ Every session keeps all four files, so you can replay audio, re-read transcripts
 - **Rules/rules.history.jsonl** -- timestamped history of rule edits.
 - **Rules/vocabulary.txt** -- your vocabulary terms.
 - **Stats/usage.events.jsonl** -- usage metrics (session counts, durations, provider usage).
-- **Models/parakeet/** -- downloaded Parakeet models.
+- **Models/parakeet/** holds Parakeet Ultra and the vocabulary model shared with Cohere.
+- **Models/cohere/** holds Cohere Transcribe 2 and Nano in separate folders.
 - **Models/whisper/** -- downloaded whisper.cpp models.
 - **Config/settings.json** -- app preferences.
 

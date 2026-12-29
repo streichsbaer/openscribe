@@ -95,6 +95,7 @@ You can open Settings from the right-click menu, with `Cmd + ,` when OpenScribe 
 
 - Transcription provider selection.
 - Full-width transcription model browser.
+- Choose Transcribe 2 or Nano and set one of 14 languages or Auto with Local Cohere.
 - Run on the Neural Engine toggle when Local Parakeet is selected.
 - Language mode.
 - Optional custom transcription instruction.
@@ -129,14 +130,14 @@ You can open Settings from the right-click menu, with `Cmd + ,` when OpenScribe 
 ### Vocabulary
 
 - Turn vocabulary on or off, and include or exclude the built-in developer terms.
-- See how each engine uses the list and whether Parakeet's vocabulary model is installed.
+- See how each engine uses the list and whether the shared Parakeet and Cohere vocabulary model is installed.
 - Edit your own terms, then save or revert.
 
 ![Vocabulary settings tab](/images/ui/settings-vocabulary.png){ .guide-shot data-light-src="/images/ui/settings-vocabulary.png" data-dark-src="/images/ui/settings-vocabulary-dark.png" }
 
 ### Data
 
-- Install and delete local models for Parakeet and whisper.cpp.
+- Install and delete local models for Parakeet, Cohere and whisper.cpp.
 - View model disk usage.
 - Open the App Support folder.
 - Move App Support data to Trash.

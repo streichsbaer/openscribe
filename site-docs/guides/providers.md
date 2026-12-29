@@ -15,11 +15,24 @@ If you want cloud transcription, add an API key in Settings > Providers and then
 ### Local: Parakeet
 
 - No API key needed.
-- Default model: `Parakeet Ultra`, a 600 MB download on first use.
+- Default model: `Parakeet Ultra`, a 630 MB download on first use.
 - Transcribes a 30 second dictation in well under a second on Apple Silicon, with accuracy on par with the best Whisper model, and stays reliable on long recordings.
 - Detects 25 European languages on its own.
 - Runs on the GPU by default. Turn on Run on the Neural Engine in Settings > Transcribe to use less power.
 - Spells your [vocabulary](vocabulary.md) terms using a small extra model.
+
+### Local Cohere
+
+In **Settings > Transcribe**, choose **Local Cohere**. Both models run on your Mac without an API key. Keep polish off to keep the transcript local too.
+
+| Model | Download | When to choose it |
+| --- | ---: | --- |
+| Cohere Transcribe 2 | 4.34 GB | Try this first when names or technical terms are hard to recognize. |
+| Cohere Transcribe 2 Nano | 510 MB | Choose Nano for a smaller download and a shorter wait than the full model. |
+
+Leave **Language** on **Auto** or choose Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese, Spanish or Vietnamese.
+
+Both models use the same [vocabulary](vocabulary.md) download as Parakeet. To compare results, copy the current transcript, then choose **Transcribe again** in History and select another model for the same recording.
 
 ### Local: whisper.cpp
 

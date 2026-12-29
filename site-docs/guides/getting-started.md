@@ -38,7 +38,9 @@ If you do not see any text after stopping, check the menu bar icon state. A no-a
 
 ## Tune the basics next
 
-If you just want a quick smoke test, the default local Parakeet provider is enough to confirm that recording works. It downloads a 600 MB model the first time.
+For fast local dictation, start with Parakeet Ultra (about 630 MB). To try another model, open **Settings > Transcribe** and choose **Local Cohere**. Select **Cohere Transcribe 2** for accuracy or **Cohere Transcribe 2 Nano** for a smaller download.
+
+You can download either model in **Settings > Data** before you record. [Compare download sizes and supported languages](providers.md#local-cohere).
 
 If you want the best day-to-day setup after launch, continue with [Using Free Tiers](free-tiers.md) and configure Groq transcription plus Groq polish on `openai/gpt-oss-120b`.
 

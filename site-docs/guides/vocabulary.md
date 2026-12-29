@@ -35,7 +35,7 @@ Avoid sounds-like spellings that are everyday phrases or only a letter or two aw
 
 ## How each engine uses it
 
-- **Local Parakeet** listens for each term in the audio and corrects the transcript only when the audio supports the term. This uses a 100 MB vocabulary model that downloads the first time you use Parakeet with vocabulary on. Until it finishes, Parakeet transcribes without it.
+- **Local Parakeet and Local Cohere** check the audio before correcting a spelling. They share a 103 MB vocabulary model. OpenScribe downloads it once when you use either provider with vocabulary enabled. You can keep dictating while it downloads.
 - **Local whisper.cpp** reads the terms as a hint before transcribing. The hint applies to recordings up to 2 minutes, because longer recordings with a hint can make Whisper repeat itself.
 - **Polish** receives the terms as a glossary, so the language model can restore exact spellings.
 - **Cloud transcription** providers do not receive your vocabulary.

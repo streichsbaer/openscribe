@@ -13,9 +13,9 @@ title: OpenScribe
 <div class="os-home">
 
 <section class="os-hero">
-  <a class="os-announce" href="https://github.com/streichsbaer/openscribe/releases/tag/v0.4.0">
-    <span class="os-announce__badge">New in 0.4.0</span>
-    <span class="os-announce__long">A redesigned popover that shows where every recording went</span>
+  <a class="os-announce" href="https://github.com/streichsbaer/openscribe/releases/tag/v0.5.0">
+    <span class="os-announce__badge">New in 0.5.0</span>
+    <span class="os-announce__long">Cohere Transcribe 2 and Nano now run on your Mac</span>
     <span class="os-announce__short">See what's new</span>
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
   </a>
@@ -82,7 +82,7 @@ title: OpenScribe
       <div class="os-card__text">
         <div class="os-icon os-icon--blue"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.6"/><path d="M8.2 10.5V8a3.8 3.8 0 0 1 7.6 0v2.5"/></svg></div>
         <h3>Stays on your Mac</h3>
-        <p>Parakeet Ultra transcribes right on your Mac, in about 0.07 s for 30 s of speech on an M5 Max. Every session shows its route, so you can see that nothing was sent anywhere.</p>
+        <p>Parakeet Ultra is the default for fast dictation. Try Cohere Transcribe 2 for accuracy or Nano for a smaller download. All three work offline once installed.</p>
         <p class="os-route"><span class="os-route__lock">Stayed on this Mac.</span> Nothing was sent anywhere.</p>
       </div>
       <div class="os-card__shot">
@@ -100,7 +100,7 @@ title: OpenScribe
       <h3>Your engine, your call</h3>
       <p>Local engines need no account. Cloud providers use your own API key, kept in the Keychain.</p>
       <ul class="os-chips">
-        <li class="local">Parakeet Ultra</li><li class="local">Whisper on the GPU</li><li class="cloud">Groq</li><li class="cloud">OpenAI</li><li class="cloud">Gemini</li><li class="cloud">OpenRouter</li>
+        <li class="local">Parakeet Ultra</li><li class="local">Cohere 2</li><li class="local">Cohere 2 Nano</li><li class="local">Whisper</li><li class="cloud">Groq</li><li class="cloud">OpenAI</li><li class="cloud">Gemini</li><li class="cloud">OpenRouter</li>
       </ul>
     </article>
     <article class="os-card os-card--shot-bottom">
