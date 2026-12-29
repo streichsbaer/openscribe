@@ -28,7 +28,7 @@ Roadmap execution lives in GitHub Issues and is summarized in [Roadmap](roadmap.
 - On a fresh install with no session history, OpenScribe opens a setup assistant in Settings on first launch.
 - The assistant offers two paths: `Local only` and `Groq cloud`.
 - The assistant recommends a path from the Mac it runs on. Apple silicon Macs get `Local only` first. Intel Macs get `Groq cloud` first because local models run on the CPU there and are much slower.
-- `Local only` guides local model choice (Parakeet Ultra recommended, or a `whisper.cpp` model), model download, and a local test recording.
+- `Local only` recommends Parakeet Ultra. Users can also choose Cohere Transcribe 2, Cohere Transcribe 2 Nano, or a `whisper.cpp` model. The assistant guides them through the download and a local test recording.
 - `Groq cloud` guides Groq key entry, verification, Groq Whisper on `whisper-large-v3-turbo`, and Groq polish on `openai/gpt-oss-120b`.
 - Users can skip the assistant, hide it from future first launches, or reopen it later from Settings or the menu bar.
 
@@ -65,7 +65,8 @@ Root path:
 
 - Users keep their own vocabulary in `Rules/vocabulary.txt`, edited in Settings on the Vocabulary tab. Each line holds a term and optional sounds-like spellings.
 - OpenScribe ships a built-in developer terms list that updates with each release. User entries replace built-in entries with the same term.
-- Local Parakeet rescores transcripts with a vocabulary model, downloaded on demand, and replaces a word only when the audio supports the term. Boosting starts once that model is installed.
+- Parakeet Ultra and both Cohere models share one vocabulary model. OpenScribe downloads it on first use with vocabulary enabled. Switching between these models reuses the same download.
+- Transcription continues during the download. Once the vocabulary model is installed, OpenScribe corrects a spelling only when the audio supports the term.
 - Local `whisper.cpp` receives the terms as a prompt for recordings up to 2 minutes.
 - Polish receives the terms as a glossary.
 - Cloud transcription providers do not receive the vocabulary.
@@ -75,6 +76,7 @@ Root path:
 
 - STT:
   - Local Parakeet (Parakeet Ultra on Core ML through FluidAudio)
+  - Local Cohere (Cohere Transcribe 2 and Cohere Transcribe 2 Nano on Core ML through FluidAudio)
   - Local `whisper.cpp` (Metal GPU on Apple Silicon)
   - OpenAI Whisper API
   - OpenAI Realtime API
