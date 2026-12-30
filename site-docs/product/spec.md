@@ -136,5 +136,5 @@ See [Development Setup](../reference/development-setup.md).
 
 ## Release status
 
-- Current blocker: Apple Developer Program enrollment is pending.
-- Until enrollment is complete, distribution uses unsigned GitHub release zips for tester installs.
+- [GitHub Releases](https://github.com/streichsbaer/openscribe/releases/latest) provides signed and notarized builds for Apple Silicon and Intel Macs running macOS 14 Sonoma or later.
+- The `streichsbaer/tap/openscribe` Homebrew cask installs the matching build for each Mac.
